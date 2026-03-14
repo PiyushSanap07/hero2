@@ -233,3 +233,50 @@ body {
 .arrow-svg {
   animation: bounceArrow 1.4s ease-in-out infinite;
 }
+
+/* ── Cyber-tech Hero Styles ── */
+
+@keyframes matrixScroll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+
+.matrix-bg {
+  background-image: linear-gradient(0deg, rgba(0,255,136,0.1) 25%, transparent 25%, transparent 50%, rgba(0,255,136,0.1) 50%, rgba(0,255,136,0.1) 75%, transparent 75%, transparent);
+  background-size: 100% 8px;
+  animation: matrixScroll 20s linear infinite;
+}
+
+@keyframes blinkCursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.terminal-cursor {
+  display: inline-block;
+  width: 10px;
+  height: 20px;
+  background-color: #00FF88;
+  vertical-align: middle;
+  margin-left: 4px;
+  animation: blinkCursor 1s step-end infinite;
+}
+
+.terminal-glass {
+  background: rgba(10, 20, 15, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 255, 136, 0.2);
+  box-shadow: 0 8px 32px 0 rgba(0, 255, 136, 0.1),
+              inset 0 0 20px rgba(0, 255, 136, 0.05);
+}
+
+.btn-neon {
+  box-shadow: 0 0 15px rgba(0, 255, 136, 0.4), inset 0 0 10px rgba(0, 255, 136, 0.2);
+  transition: all 0.3s ease;
+}
+
+.btn-neon:hover {
+  box-shadow: 0 0 30px rgba(0, 255, 136, 0.6), inset 0 0 15px rgba(0, 255, 136, 0.4);
+  transform: translateY(-2px);
+}

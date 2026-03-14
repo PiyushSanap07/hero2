@@ -1,32 +1,29 @@
 import React, { useRef, useEffect, useState } from 'react';
 import gsap from 'gsap';
-import GridScan from './GridScan';
+import MatrixRain from './MatrixRain';
+import DataStreamBackground from './DataStreamBackground';
 
 /* ─── theme token sets ─────────────────────── */
 const DARK = {
-  gridLines:   '#0d2e1a',
-  scan:        '#50C878',
-  accentColor: '#50C878',
-  vigBg:       'rgba(11,15,20,',
-  h1Color:     'rgba(255,255,255,1)',
-  subColor:    'rgba(255,255,255,0.92)',
-  subShadow:   '0 1px 12px rgba(0,0,0,0.9)',
-  trustColor:  'rgba(255,255,255,0.42)',
-  outlineBdr:  'rgba(255,255,255,0.12)',
-  outlineTxt:  'rgba(255,255,255,0.65)',
+  gridLines: '#0d2e1a',
+  scan: '#00FF88',
+  accentColor: '#00FF88',
+  vigBg: 'rgba(0,0,0,',
+  h1Color: 'rgba(255,255,255,1)',
+  subColor: 'rgba(255,255,255,0.7)',
+  outlineBdr: 'rgba(0,255,136,0.3)',
+  outlineTxt: '#00FF88',
 };
 
 const LIGHT = {
-  gridLines:   '#0d2e1a',
-  scan:        '#50C878',
-  accentColor: '#15803d',
-  vigBg:       'rgba(249,250,251,',
-  h1Color:     'rgba(17,24,39,1)',
-  subColor:    '#111827',
-  subShadow:   '0 0 8px rgba(249,250,251,1), 0 0 16px rgba(249,250,251,1), 0 0 24px rgba(249,250,251,0.9), -2px -2px 6px rgba(249,250,251,1), 2px 2px 6px rgba(249,250,251,1)',
-  trustColor:  'rgba(75,85,99,0.55)',
-  outlineBdr:  'rgba(17,24,39,0.15)',
-  outlineTxt:  'rgba(55,65,81,0.8)',
+  gridLines: '#0d2e1a',
+  scan: '#00FF88',
+  accentColor: '#00CC6A',
+  vigBg: 'rgba(249,250,251,',
+  h1Color: 'rgba(17,24,39,1)',
+  subColor: '#4B5563',
+  outlineBdr: 'rgba(0,204,106,0.3)',
+  outlineTxt: '#00CC6A',
 };
 
 function useDarkMode() {
@@ -43,305 +40,234 @@ function useDarkMode() {
   return dark;
 }
 
+const terminalLines = [
+  "Deploying website...",
+  "Running performance tests...",
+  "Lighthouse score: 100",
+  "Optimizing assets...",
+  "Deployment successful"
+];
+
 const Hero = ({ loading }) => {
-  const wrapRef    = useRef(null);
-  const tagRef     = useRef(null);
-  const titleRef   = useRef(null);
-  const lineRef    = useRef(null);
-  const subRef     = useRef(null);
-  const ctaWrapRef = useRef(null);
-  const scrollRef  = useRef(null);
-  const animatedRef = useRef(false);   // prevent double-fire
+  const wrapRef = useRef(null);
+  const contentWrapRef = useRef(null);
+  const leftColRef = useRef(null);
+  const terminalRef = useRef(null);
+  const textLinesRef = useRef([]);
+  const cursorRef = useRef(null);
+  const animatedRef = useRef(false);
 
   const isDark = useDarkMode();
   const T = isDark ? DARK : LIGHT;
 
-  /* ── trigger animation as soon as loading becomes false ── */
   useEffect(() => {
-    if (loading) return;                // still loading — wait
-    if (animatedRef.current) return;   // already ran
+    if (loading) return;
+    if (animatedRef.current) return;
     animatedRef.current = true;
-
-    const tag      = tagRef.current;
-    const title    = titleRef.current;
-    const divider  = lineRef.current;
-    const sub      = subRef.current;
-    const ctaWrap  = ctaWrapRef.current;
-    const scrollEl = scrollRef.current;
-    if (!tag || !title) return;
-
-    const chars = Array.from(title.querySelectorAll('.ch'));
-    const n = chars.length;
-
-    /* ── 1. SCATTER — characters explode to random positions ── */
-    gsap.set(chars, {
-      x: (i) => (Math.random() - 0.5) * window.innerWidth * 1.1,
-      y: (i) => (Math.random() - 0.5) * window.innerHeight * 0.9,
-      rotation: () => (Math.random() - 0.5) * 360,
-      scale: () => Math.random() * 0.6 + 0.2,
-      opacity: 0,
-    });
-    gsap.set([tag, divider, sub, ctaWrap, scrollEl], { autoAlpha: 0 });
 
     const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
 
-    /* ── 2. EMERGE — particles appear at scattered spots ── */
-    tl.to(chars, {
-      opacity: 1,
-      duration: 0.4,
-      stagger: { each: 0.025, from: 'random' },
-    });
+    // Initial state
+    const leftElements = Array.from(leftColRef.current.children);
+    gsap.set(leftElements, { y: 30, opacity: 0 });
+    gsap.set(terminalRef.current, { x: 50, opacity: 0, scale: 0.95 });
+    gsap.set(textLinesRef.current, { opacity: 0 });
 
-    /* ── 3. ORBIT — swirl in a loose ellipse around centre ── */
-    tl.to(chars, {
-      x: (i) => Math.cos((i / n) * Math.PI * 2) * (window.innerWidth * 0.28),
-      y: (i) => Math.sin((i / n) * Math.PI * 2) * (window.innerHeight * 0.18),
-      rotation: (i) => (i / n) * 360,
-      scale: 0.85,
-      duration: 0.9,
-      stagger: { each: 0.018, from: 'start' },
-      ease: 'sine.inOut',
-    }, '-=0.1');
-
-    /* ── 4. SPIN — revolve half-turn more so they really orbit ── */
-    tl.to(chars, {
-      x: (i) => Math.cos((i / n) * Math.PI * 2 + Math.PI) * (window.innerWidth * 0.18),
-      y: (i) => Math.sin((i / n) * Math.PI * 2 + Math.PI) * (window.innerHeight * 0.12),
-      rotation: (i) => (i / n) * 360 + 180,
-      scale: 1,
-      duration: 0.75,
-      stagger: { each: 0.012, from: 'end' },
-      ease: 'sine.inOut',
-    });
-
-    /* ── 5. CONVERGE — snap home to their real positions ── */
-    tl.to(chars, {
-      x: 0,
+    // Animate Left Column
+    tl.to(leftElements, {
       y: 0,
-      rotation: 0,
-      scale: 1,
       opacity: 1,
-      duration: 0.9,
-      stagger: { each: 0.022, from: 'random' },
-      ease: 'expo.out',
+      duration: 1,
+      stagger: 0.15,
+      ease: 'back.out(1.7)'
     });
 
-    /* ── 6. Rest of UI appears after text lands ── */
-    tl.to(tag,      { autoAlpha: 1, y: 0, duration: 0.45 }, '-=0.3');
-    tl.to(divider,  { autoAlpha: 1, scaleX: 1, duration: 0.5, ease: 'expo.out',
-                      transformOrigin: '0% 50%' }, '-=0.3');
-    tl.to(sub,      { autoAlpha: 1, y: 0, duration: 0.45 }, '-=0.25');
-    tl.to(ctaWrap,  { autoAlpha: 1, y: 0, duration: 0.4  }, '-=0.2');
-    tl.to(scrollEl, { autoAlpha: 1, duration: 0.35 },       '-=0.1');
+    // Animate Terminal in
+    tl.to(terminalRef.current, {
+      x: 0,
+      opacity: 1,
+      scale: 1,
+      duration: 1,
+      ease: 'expo.out'
+    }, "-=0.2");
 
-    /* ── Magnetic primary button ── */
-    const primaryBtn = ctaWrap?.querySelector('.btn-primary');
-    if (primaryBtn) {
-      const onMove  = (e) => {
-        const r = primaryBtn.getBoundingClientRect();
-        gsap.to(primaryBtn, {
-          x: (e.clientX - r.left - r.width  / 2) * 0.2,
-          y: (e.clientY - r.top  - r.height / 2) * 0.2,
-          duration: 0.3, ease: 'power2.out',
-        });
-      };
-      const onLeave = () =>
-        gsap.to(primaryBtn, { x: 0, y: 0, duration: 0.55, ease: 'elastic.out(1,0.4)' });
-      primaryBtn.addEventListener('mousemove',  onMove);
-      primaryBtn.addEventListener('mouseleave', onLeave);
-    }
-  }, [loading]);   // re-run only when loading changes
+    // Set Base 3D Rotations for Symmetrical V-Shape Illusion
+    // Hinge at the center of the screen
+    gsap.set(leftColRef.current, { rotationY: 20, rotationX: 2, transformOrigin: 'right center' });
+    gsap.set(terminalRef.current, { rotationY: -20, rotationX: 2, transformOrigin: 'left center' });
 
-  /* ── per-character split ── */
-  const splitLine = (text, accent) =>
-    text.split('').map((ch, i) => (
-      <span
-        key={i}
-        className={`ch inline-block ${ch === ' ' ? 'w-[0.3em]' : ''}`}
-        style={accent ? { color: T.accentColor } : { color: T.h1Color }}
-      >
-        {ch === ' ' ? '\u00A0' : ch}
-      </span>
-    ));
+    // Continuous 3D Floating Effect for Left Column
+    gsap.to(leftColRef.current, {
+      y: -10,
+      rotationY: 22,
+      rotationX: 4,
+      duration: 5,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+
+    // Continuous 3D Floating Effect for Right Column (Terminal)
+    gsap.to(terminalRef.current, {
+      y: -15,
+      rotationY: -22,
+      rotationX: 4,
+      duration: 6,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+
+    // Typewriter effect inside terminal
+    terminalLines.forEach((line, index) => {
+      const lineEl = textLinesRef.current[index];
+      if (!lineEl) return;
+
+      const chars = line.split('');
+      lineEl.innerHTML = ''; // Clear initial text
+      gsap.set(lineEl, { opacity: 1 });
+
+      const charSpanTl = gsap.timeline({ delay: 1 + (index * 1.5) });
+
+      chars.forEach((char) => {
+        const span = document.createElement('span');
+        span.textContent = char;
+        span.style.opacity = '0';
+        lineEl.appendChild(span);
+
+        charSpanTl.to(span, {
+          opacity: 1,
+          duration: 0.02,
+          ease: 'none'
+        }, "+=0.03");
+      });
+
+      // Move cursor to current line
+      tl.add(() => {
+        if (cursorRef.current && lineEl) {
+          lineEl.appendChild(cursorRef.current);
+        }
+      }, 1 + (index * 1.5));
+    });
+
+  }, [loading]);
 
   return (
     <section
       ref={wrapRef}
-      className="relative min-h-screen overflow-hidden bg-primary flex flex-col"
+      className={`relative min-h-screen overflow-hidden flex items-center justify-center pt-36 pb-12 transition-colors duration-700 ${isDark ? 'bg-black' : 'bg-primary'}`}
     >
-      {/* ── GridScan background ── */}
-      <div
-        className="absolute inset-0 z-0 pointer-events-none"
-        style={{ opacity: isDark ? 0.65 : 0.8 }}
-      >
-        <GridScan
-          sensitivity={0.45}
-          lineThickness={1}
-          linesColor={T.gridLines}
-          gridScale={0.1}
-          scanColor={T.scan}
-          scanOpacity={isDark ? 0.3 : 0.25}
-          scanGlow={0.5}
-          scanSoftness={2.5}
-          scanDuration={1.8}
-          scanDelay={1}
-          enablePost
-          bloomIntensity={isDark ? 0.35 : 0.2}
-          chromaticAberration={0.001}
-          noiseIntensity={0.006}
-        />
+      {/* ── Background Effects ── */}
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
+        <MatrixRain isDark={isDark} color={T.accentColor} />
+        <DataStreamBackground color={T.accentColor} />
       </div>
 
-      {/* ── Radial vignette ── */}
+      {/* ── Radial Vignette ── */}
       <div
         className="absolute inset-0 z-[1] pointer-events-none"
         style={{
-          background: `
-            radial-gradient(ellipse 70% 60% at 50% 50%,
-              ${T.vigBg}0.0) 0%,
-              ${T.vigBg}0.45) 55%,
-              ${T.vigBg}0.88) 100%)
-          `,
+          background: `radial-gradient(ellipse 80% 80% at 50% 50%, ${T.vigBg}0.1) 0%, ${T.vigBg}0.7) 60%, ${T.vigBg}1) 100%)`
         }}
       />
-      <div className="absolute inset-x-0 bottom-0 z-[1] h-40 bg-gradient-to-t from-primary to-transparent pointer-events-none" />
 
-      {/* ── Ambient emerald glow ── */}
-      <div className="absolute inset-0 z-[2] flex items-center justify-center pointer-events-none">
-        <div
-          className="w-[440px] h-[280px] rounded-full blur-[90px]"
-          style={{ backgroundColor: isDark ? 'rgba(80,200,120,0.07)' : 'rgba(1,107,46,0.06)' }}
-        />
+      <div className="absolute inset-0 z-[2] flex justify-center items-center pointer-events-none opacity-50">
+        <div className="w-[80vw] h-[80vh] rounded-full blur-[120px] bg-[#00FF88] opacity-10 dark:opacity-5 mix-blend-screen translate-x-1/4" />
       </div>
 
-      {/* ══════════════════════════════
-          HERO CONTENT
-          ══════════════════════════════ */}
-      <div className="relative z-10 flex flex-col items-center justify-center flex-1 text-center px-6 pt-28 pb-36">
+      {/* ── Main Content Container ── */}
+      <div className="relative z-10 w-full flex flex-col items-center">
 
-        {/* Badge */}
-        <div
-          ref={tagRef}
-          className="mb-8 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full backdrop-blur-sm"
-          style={{
-            opacity: 0,
-            border: `1px solid ${isDark ? 'rgba(80,200,120,0.25)' : 'rgba(1,107,46,0.22)'}`,
-            backgroundColor: isDark ? 'rgba(80,200,120,0.08)' : 'rgba(1,107,46,0.06)',
-          }}
-        >
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald opacity-80" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald" />
-          </span>
-          <span
-            className="text-[10px] font-bold uppercase tracking-[0.3em] font-heading"
-            style={{ color: isDark ? '#50C878' : '#016b2e' }}
-          >
-            Premium Web Development
-          </span>
+        {/* V-Shape Illusion Area */}
+        <div className="w-full max-w-7xl px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-20 items-center perspective-[2000px] mb-12">
+
+          {/* Left Column: Text (Inside V-Shape) */}
+          <div ref={leftColRef} className="flex flex-col items-start text-left" style={{ transformStyle: 'preserve-3d' }}>
+            <h1 className="font-heading font-black leading-[1.05] tracking-tight mb-6"
+              style={{ fontSize: 'clamp(3.5rem, 6.5vw, 6rem)', color: T.h1Color }}>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00FF88] to-[#00CC6A] drop-shadow-[0_0_20px_rgba(0,255,136,0.3)]">
+                Crafting Code
+              </span><br />
+              for a Better Web
+            </h1>
+
+            <p className="max-w-xl font-body text-lg md:text-xl leading-relaxed" style={{ color: T.subColor }}>
+              Building powerful, high-performance websites and digital experiences driven by modern architecture and flawless design.
+            </p>
+          </div>
+
+          {/* Right Column: Terminal Window (Inside V-Shape) */}
+          <div className="relative w-full h-[400px] lg:h-[500px]" style={{ transformStyle: 'preserve-3d' }}>
+            <div
+              ref={terminalRef}
+              className="terminal-glass w-full h-full rounded-2xl overflow-hidden flex flex-col relative z-20"
+            >
+              {/* Terminal Header */}
+              <div className="h-12 border-b border-[#00FF88]/20 bg-black/40 flex items-center px-4 backdrop-blur-md">
+                <div className="flex gap-2">
+                  <div className="w-3 h-3 rounded-full bg-[#FF5F56]" />
+                  <div className="w-3 h-3 rounded-full bg-[#FFBD2E]" />
+                  <div className="w-3 h-3 rounded-full bg-[#27C93F]" />
+                </div>
+                <div className="mx-auto text-xs font-mono text-[#00FF88]/70 tracking-widest">
+                  bash ~ deploy.sh
+                </div>
+              </div>
+
+              {/* Terminal Body */}
+              <div className="flex-1 p-6 font-mono text-sm md:text-base text-[#00FF88] flex flex-col gap-3 overflow-hidden">
+                <div className="text-[#00FF88]/50 mb-2">
+                  $ init plasma-engine --production
+                </div>
+                {terminalLines.map((line, i) => (
+                  <div key={i} className="flex">
+                    <span className="text-[#00FF88]/50 mr-2">{'>'}</span>
+                    <span
+                      ref={el => textLinesRef.current[i] = el}
+                      className="relative"
+                    >
+                      {line}
+                    </span>
+                  </div>
+                ))}
+                <div ref={cursorRef} className="terminal-cursor" />
+              </div>
+            </div>
+
+            {/* Glowing Backing behind terminal */}
+            <div className="absolute inset-0 bg-[#00FF88]/5 blur-[60px] rounded-full z-10 translate-y-8 pointer-events-none" />
+          </div>
+
+        </div> {/* End of V-Shape Area */}
+
+        {/* Flat Bottom Content (Outside V-Shape) */}
+        <div className="w-full max-w-7xl px-6 flex flex-col items-start text-left relative z-20">
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row items-center gap-5 w-full sm:w-auto mb-12">
+            <button className="btn-neon w-full sm:w-auto px-8 py-4 font-bold text-[15px] flex items-center justify-center gap-2 rounded-full font-heading tracking-wide bg-[#00FF88] text-black hover:bg-[#00FFB3] shadow-[0_0_20px_rgba(0,255,136,0.3)] hover:scale-105 transition-all">
+              Start a Project <span className="text-xl leading-none">›</span>
+            </button>
+            <button
+              className="w-full sm:w-auto px-8 py-4 font-bold text-[15px] rounded-full font-heading tracking-wide transition-all backdrop-blur-sm hover:bg-[#00FF88]/10 hover:shadow-[0_0_15px_rgba(0,255,136,0.15)] hover:scale-105"
+              style={{ border: `1px solid ${T.outlineBdr}`, color: T.outlineTxt }}
+            >
+              View Our Work
+            </button>
+          </div>
+
+          {/* Trusted By Section */}
+          <div className="flex flex-col w-full border-t border-[#00FF88]/10 pt-8 mt-12">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#00FF88]/80 font-heading mb-5">
+              Trusted by Industry Leaders
+            </p>
+
+          </div>
         </div>
 
-        {/* Headline — characters will be scattered then orbit then settle */}
-        <h1
-          ref={titleRef}
-          className="font-heading font-black leading-[1.06] tracking-[-0.01em] select-none"
-          style={{
-            fontSize: 'clamp(2.8rem, 7.5vw, 7rem)',
-            perspective: '800px',
-            textShadow: isDark
-              ? '0 2px 32px rgba(0,0,0,0.95)'
-              : '0 2px 20px rgba(255,255,255,0.9)',
-          }}
-        >
-          <span className="block">{splitLine('WE BUILD', false)}</span>
-          <span className="block mt-1">{splitLine('DIGITAL EXPERIENCES', true)}</span>
-        </h1>
-
-        {/* Divider */}
-        <div
-          ref={lineRef}
-          className="mt-7 mb-7 h-px w-52"
-          style={{
-            opacity: 0,
-            scaleX: 0,
-            background: isDark
-              ? 'linear-gradient(90deg, transparent, #50C878, transparent)'
-              : 'linear-gradient(90deg, transparent, #016b2e, transparent)',
-          }}
-        />
-
-        {/* Subtitle */}
-        <p
-          ref={subRef}
-          className="max-w-xl font-body leading-relaxed"
-          style={{
-            opacity: 0,
-            fontSize: 'clamp(0.93rem, 1.7vw, 1.1rem)',
-            color: T.subColor,
-            textShadow: T.subShadow,
-          }}
-        >
-          We design and develop high-performing websites, SaaS platforms, and digital
-          products that help businesses grow, scale, and stand out online.
-        </p>
-
-        {/* CTAs */}
-        <div ref={ctaWrapRef} className="mt-10 flex flex-col sm:flex-row items-center gap-4"
-          style={{ opacity: 0 }}>
-          <button
-            className="btn-primary group relative overflow-hidden px-9 py-3.5 font-bold text-sm rounded-xl font-heading tracking-wider transition-all duration-300 active:scale-95 hover:scale-[1.04]"
-            style={{
-              backgroundColor: '#50C878',
-              color: '#000',
-              boxShadow: '0 0 32px rgba(80,200,120,0.35)',
-            }}
-          >
-            <span className="relative z-10">Start Your Project</span>
-            <span className="absolute inset-0 bg-[#86efac] translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out" />
-          </button>
-
-          <button
-            className="px-9 py-3.5 font-semibold text-sm rounded-xl font-heading tracking-wider transition-all duration-300 backdrop-blur-sm hover:scale-[1.02]"
-            style={{
-              border: `1px solid ${T.outlineBdr}`,
-              color: T.outlineTxt,
-              backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.borderColor = isDark ? 'rgba(80,200,120,0.5)' : 'rgba(1,107,46,0.45)';
-              e.currentTarget.style.color = isDark ? '#50C878' : '#016b2e';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.borderColor = T.outlineBdr;
-              e.currentTarget.style.color = T.outlineTxt;
-            }}
-          >
-            View Our Work
-          </button>
-        </div>
-
-        {/* Trust */}
-        <p
-          className="mt-4 text-[10px] uppercase tracking-[0.22em] font-body"
-          style={{ color: T.trustColor }}
-        >
-          Trusted by startups &amp; growing businesses worldwide
-        </p>
       </div>
-
-      {/* Scroll cue */}
-      <button ref={scrollRef} className="explore-btn" style={{ opacity: 0 }}>
-        Scroll to explore
-        <span className="explore-arrow">
-          <svg width="20" height="20" viewBox="0 0 22 22" fill="none"
-               xmlns="http://www.w3.org/2000/svg" className="arrow-svg">
-            <path d="M11 5V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            <path d="M6 12L11 17L16 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-          </svg>
-        </span>
-      </button>
     </section>
   );
 };
 
 export default Hero;
+

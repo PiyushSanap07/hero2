@@ -4,7 +4,6 @@ import ClickSpark from './components/ClickSpark'
 import Loader from './components/Loader';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import SocialProof from './components/SocialProof';
 import Services from './components/Services';
 import WhyChooseUs from './components/WhyChooseUs';
 import FeaturedWork from './components/FeaturedWork';
@@ -35,7 +34,6 @@ function App() {
           <Navbar loading={loading} />
           <main>
             <Hero loading={loading} />
-            <SocialProof />
             <Services />
             <WhyChooseUs />
             <FeaturedWork />
